@@ -37,7 +37,7 @@ def _prepare(img: Image.Image) -> Image.Image:
 
 class VLMEngine(Engine):
     def __init__(self, key: str = "nuqta", model_id: str | None = None, prompt: str | None = None,
-                 max_new_tokens: int = 8192):
+                 max_new_tokens: int = 8192, load_in_8bit: bool = False):
         import torch
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
@@ -47,8 +47,12 @@ class VLMEngine(Engine):
         self.prompt = prompt or PROMPTS.get(key.split("-")[0], PROMPTS["generic"])
         self.max_new_tokens = max_new_tokens
         self.processor = AutoProcessor.from_pretrained(model_id)
+        quant = {}
+        if load_in_8bit:  # needs bitsandbytes; keeps the 4B model inside 8 GB VRAM
+            from transformers import BitsAndBytesConfig
+            quant = {"quantization_config": BitsAndBytesConfig(load_in_8bit=True), "device_map": {"": 0}}
         self.model = AutoModelForImageTextToText.from_pretrained(
-            model_id, torch_dtype=torch.bfloat16, device_map="auto"
+            model_id, dtype=torch.bfloat16, **({"device_map": "auto"} | quant)
         ).eval()
 
     def recognize(self, page):

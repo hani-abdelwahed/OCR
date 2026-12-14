@@ -18,3 +18,8 @@ def test_rates():
     assert cer("abcd", "abxd") == 0.25
     assert wer("a b c d", "a b x d") == 0.25
     assert cer("", "") == 0.0
+
+
+def test_rag_digits_punct_and_dot_leaders():
+    s = score("رقم ١٥٠ لسنة ٢٠٢٦، (٢٥٪) الاسم/..........", "رقم 150 لسنة 2026, (25%) الاسم/.....")
+    assert s["cer_rag"] == 0

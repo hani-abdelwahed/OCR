@@ -13,15 +13,30 @@ _ALEF_VARIANTS = re.compile(r"[آأإٱ]")  # آ أ إ ٱ -> ا
 _WS = re.compile(r"\s+")
 # Bidi control characters some engines emit
 _BIDI = re.compile(r"[‎‏‪-‮⁦-⁩]")
+# Dot leaders on forms ("........") and ellipses: their length is layout, not content
+_DOT_LEADER = re.compile(r"(?:\.\s*){3,}|…+")
+# RAG view: Arabic-Indic / Persian digits -> ASCII, Persian letter forms -> Arabic,
+# Arabic punctuation and dash variants -> ASCII
+_RAG_MAP = str.maketrans({
+    **{chr(0x0660 + i): str(i) for i in range(10)},
+    **{chr(0x06F0 + i): str(i) for i in range(10)},
+    "ی": "ي", "ک": "ك", "ھ": "ه", "ہ": "ه",
+    "٪": "%", "،": ",", "؛": ";", "؟": "?", "٫": ",", "٬": ",",
+    "–": "-", "—": "-", "‐": "-", "−": "-",
+    "“": '"', "”": '"', "«": '"', "»": '"',
+})
 
 
 def normalize(text: str, *, strict: bool = True) -> str:
     """strict=True keeps diacritics and letter variants (exact transcription).
     strict=False is the "RAG" view: drops diacritics/tatweel, unifies alef,
-    ya/alef-maqsura and ta-marbuta/ha, and lowercases Latin text."""
+    ya/alef-maqsura and ta-marbuta/ha, digits and punctuation variants, and
+    lowercases Latin text. Both views collapse dot leaders to "..."."""
     text = unicodedata.normalize("NFKC", text)
     text = _BIDI.sub("", text).replace(_TATWEEL, "")
+    text = _DOT_LEADER.sub("... ", text)
     if not strict:
+        text = text.translate(_RAG_MAP)
         text = _DIACRITICS.sub("", text)
         text = _ALEF_VARIANTS.sub("ا", text)
         text = text.replace("ى", "ي").replace("ة", "ه")

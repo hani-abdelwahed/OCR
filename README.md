@@ -34,6 +34,28 @@ Runs resume: files already done are skipped (use `--force` to redo). Output:
 - `results/results.csv` — one row per file and engine
 - `results/<engine>/<file>.txt` — the raw OCR text, to eyeball errors
 
+## Running on the desktop (RTX 4060 Ti 16 GB)
+
+The test set is not in git. To rerun on another PC (PowerShell):
+
+```powershell
+git clone -b step1-fixes https://github.com/hani-abdelwahed/OCR.git D:\Projects\OCR
+# copy docs\samples (PNG + .txt ground truth + manifest.csv) from the first PC into D:\Projects\OCR\docs\samples
+cd D:\Projects\OCR
+py -3.11 -m venv .venv; .\.venv\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -e ".[nuqta,gemini,dev]"
+$env:GEMINI_API_KEY = "..."     # this shell only; never commit it
+ocrbench run --data docs\samples --engines nuqta --out results   # full bf16 4B, fits in 16 GB
+ocrbench report --out results --fallback gemini-3.8-flash
+```
+
+Copy the first PC's `results\` folder over too, and the new engine is added to the same report.
+On an 8 GB GPU use `nuqta-8bit` (4B quantized with bitsandbytes, `pip install bitsandbytes`) or `nuqta-small`.
+PaddleOCR is best kept in its own venv (`.venv-paddle`), because its CUDA libraries can clash with torch's.
+For a 50-series GPU use the cu129 Paddle wheels:
+`pip install paddlepaddle-gpu==3.4.0 -i https://www.paddlepaddle.org.cn/packages/stable/cu129/`.
+
 ## Metrics
 
 - **CER / WER**: character / word error rate after whitespace and Unicode normalization.

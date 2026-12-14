@@ -19,12 +19,15 @@ def make_engine(spec: str) -> Engine:
     if name in ("nuqta", "nuqta-small"):
         from .vlm import VLMEngine
         return VLMEngine(name)
+    if name == "nuqta-8bit":  # 4B in 8-bit (bitsandbytes) so it fits an 8 GB GPU
+        from .vlm import MODELS, VLMEngine
+        return VLMEngine(name, model_id=MODELS["nuqta"], load_in_8bit=True)
     if name == "vlm":
         from .vlm import VLMEngine
         return VLMEngine(key=arg.split("/")[-1], model_id=arg)
     if name == "gemini":
         from .gemini import GeminiEngine
-        return GeminiEngine(arg or "gemini-2.5-pro")
+        return GeminiEngine(arg or "gemini-3.8-flash")
     raise ValueError(f"Unknown engine: {spec}")
 
 
