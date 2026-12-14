@@ -5,3 +5,4 @@ results/
 samples/*
 !samples/README.md
 .env
+docs/
