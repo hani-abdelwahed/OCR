@@ -1,0 +1,53 @@
+"""Character and word error rates, with Arabic-aware normalization."""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from rapidfuzz.distance import Levenshtein
+
+# Arabic diacritics (harakat, tanween, shadda, sukun, superscript alef) and Quranic marks
+_DIACRITICS = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭ]")
+_TATWEEL = "ـ"
+_ALEF_VARIANTS = re.compile(r"[آأإٱ]")  # آ أ إ ٱ -> ا
+_WS = re.compile(r"\s+")
+# Bidi control characters some engines emit
+_BIDI = re.compile(r"[‎‏‪-‮⁦-⁩]")
+
+
+def normalize(text: str, *, strict: bool = True) -> str:
+    """strict=True keeps diacritics and letter variants (exact transcription).
+    strict=False is the "RAG" view: drops diacritics/tatweel, unifies alef,
+    ya/alef-maqsura and ta-marbuta/ha, and lowercases Latin text."""
+    text = unicodedata.normalize("NFKC", text)
+    text = _BIDI.sub("", text).replace(_TATWEEL, "")
+    if not strict:
+        text = _DIACRITICS.sub("", text)
+        text = _ALEF_VARIANTS.sub("ا", text)
+        text = text.replace("ى", "ي").replace("ة", "ه")
+        text = text.lower()
+    return _WS.sub(" ", text).strip()
+
+
+def cer(reference: str, hypothesis: str) -> float:
+    if not reference:
+        return 0.0 if not hypothesis else 1.0
+    return Levenshtein.distance(reference, hypothesis) / len(reference)
+
+
+def wer(reference: str, hypothesis: str) -> float:
+    ref, hyp = reference.split(), hypothesis.split()
+    if not ref:
+        return 0.0 if not hyp else 1.0
+    return Levenshtein.distance(ref, hyp) / len(ref)
+
+
+def score(reference: str, hypothesis: str) -> dict[str, float]:
+    s_ref, s_hyp = normalize(reference), normalize(hypothesis)
+    l_ref, l_hyp = normalize(reference, strict=False), normalize(hypothesis, strict=False)
+    return {
+        "cer": cer(s_ref, s_hyp),
+        "wer": wer(s_ref, s_hyp),
+        "cer_rag": cer(l_ref, l_hyp),
+        "wer_rag": wer(l_ref, l_hyp),
+    }

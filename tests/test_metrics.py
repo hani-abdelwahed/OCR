@@ -1,0 +1,20 @@
+from ocrbench.metrics import cer, normalize, score, wer
+
+
+def test_perfect():
+    assert score("مرحبا بالعالم", "مرحبا بالعالم")["cer"] == 0
+
+
+def test_rag_ignores_diacritics_and_alef():
+    s = score("إِنَّ الْكِتَابَ", "ان الكتاب")
+    assert s["cer"] > 0 and s["cer_rag"] == 0
+
+
+def test_tatweel_and_whitespace():
+    assert normalize("مـــرحبا   \n hello") == "مرحبا hello"
+
+
+def test_rates():
+    assert cer("abcd", "abxd") == 0.25
+    assert wer("a b c d", "a b x d") == 0.25
+    assert cer("", "") == 0.0
