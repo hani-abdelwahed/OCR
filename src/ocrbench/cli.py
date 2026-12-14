@@ -49,10 +49,16 @@ def cmd_run(args) -> None:
     cmd_report(args)
 
 
-def _load(out: Path) -> dict[str, dict[str, dict]]:
+def _load(out: Path, data: Path | None = None) -> dict[str, dict[str, dict]]:
+    """With data, re-score the saved OCR text against the current ground truth and metrics."""
+    truth = {s.id: s for s in load_samples(data)} if data else {}
     res: dict[str, dict[str, dict]] = defaultdict(dict)
     for f in out.glob("*/*.json"):
         r = json.loads(f.read_text(encoding="utf-8"))
+        s = truth.get(r["id"])
+        if s:
+            r.update(lang=s.lang, doc_type=s.doc_type,
+                     **score(s.truth, f.with_suffix(".txt").read_text(encoding="utf-8")))
         res[r["engine"]][r["id"]] = r
     return res
 
@@ -64,18 +70,27 @@ def _mean(xs):
 
 def cmd_report(args) -> None:
     out = Path(args.out)
-    res = _load(out)
+    res = _load(out, Path(args.data) if getattr(args, "data", None) else None)
     if not res:
         raise SystemExit(f"No results in {out}")
     lines = ["# OCR engine comparison", "",
              "CER/WER are means over files (lower is better). *_rag ignores diacritics, tatweel and "
              "alef/ya/ta-marbuta variants, which is what matters for RAG search.", "",
              "| Engine | Files | CER | CER (RAG) | WER (RAG) | Sec/page |", "|---|---|---|---|---|---|"]
-    for eng, recs in sorted(res.items(), key=lambda kv: _mean(r["cer_rag"] for r in kv[1].values())):
-        rs = list(recs.values())
-        spp = sum(r["seconds"] for r in rs) / max(1, sum(r["pages"] for r in rs))
-        lines.append(f"| {eng} | {len(rs)} | {_mean(r['cer'] for r in rs):.3f} | "
-                     f"{_mean(r['cer_rag'] for r in rs):.3f} | {_mean(r['wer_rag'] for r in rs):.3f} | {spp:.1f} |")
+    def table(res, title):
+        out = [title, "", "| Engine | Files | CER | CER (RAG) | WER (RAG) | Sec/page |", "|---|---|---|---|---|---|"]
+        for eng, recs in sorted(res.items(), key=lambda kv: _mean(r["cer_rag"] for r in kv[1].values())):
+            rs = list(recs.values())
+            spp = sum(r["seconds"] for r in rs) / max(1, sum(r["pages"] for r in rs))
+            out.append(f"| {eng} | {len(rs)} | {_mean(r['cer'] for r in rs):.3f} | "
+                       f"{_mean(r['cer_rag'] for r in rs):.3f} | {_mean(r['wer_rag'] for r in rs):.3f} | {spp:.1f} |")
+        return out
+
+    lines = lines[:4] + table(res, "## All files each engine has done")[2:]
+    common = set.intersection(*(set(recs) for recs in res.values()))
+    if any(len(recs) != len(common) for recs in res.values()):
+        lines += [""] + table({e: {i: r for i, r in recs.items() if i in common} for e, recs in res.items()},
+                              f"## Only the {len(common)} files every engine has done (fair comparison)")
 
     groups = sorted({(r["lang"], r["doc_type"]) for recs in res.values() for r in recs.values()})
     if len(groups) > 1:
@@ -128,6 +143,7 @@ def main(argv=None) -> None:
     r.set_defaults(func=cmd_run)
     p = sub.add_parser("report", help="rebuild report.md from saved results")
     p.add_argument("--out", default="results")
+    p.add_argument("--data", help="re-score saved outputs against this test set (after metric or truth changes)")
     p.add_argument("--fallback", default="gemini-3.8-flash")
     p.set_defaults(func=cmd_report)
     args = ap.parse_args(argv)

@@ -23,3 +23,8 @@ def test_rates():
 def test_rag_digits_punct_and_dot_leaders():
     s = score("رقم ١٥٠ لسنة ٢٠٢٦، (٢٥٪) الاسم/..........", "رقم 150 لسنة 2026, (25%) الاسم/.....")
     assert s["cer_rag"] == 0
+
+
+def test_rag_ignores_markdown_markup():
+    s = score("الخطأ\nالصواب\nمادة (٤٣)", "| الخطأ | الصواب |\n|---|---|\n| **<u>مادة (٤٣)</u>** |\n------")
+    assert s["cer_rag"] == 0 and s["cer"] > 0

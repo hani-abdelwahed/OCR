@@ -15,6 +15,9 @@ _WS = re.compile(r"\s+")
 _BIDI = re.compile(r"[‎‏‪-‮⁦-⁩]")
 # Dot leaders on forms ("........") and ellipses: their length is layout, not content
 _DOT_LEADER = re.compile(r"(?:\.\s*){3,}|…+")
+# RAG view: Markdown/HTML some LLMs emit despite "plain text" (rules, bold, <u>, <br>, table pipes);
+# a post-processing step strips these, so they should not count as OCR errors there
+_MARKUP = re.compile(r"[-=_*]{4,}|\*\*|</?u>|<br\s*/?>|\|(?:\s*:?-{3,}:?\s*\|)+|\|")
 # RAG view: Arabic-Indic / Persian digits -> ASCII, Persian letter forms -> Arabic,
 # Arabic punctuation and dash variants -> ASCII
 _RAG_MAP = str.maketrans({
@@ -36,6 +39,7 @@ def normalize(text: str, *, strict: bool = True) -> str:
     text = _BIDI.sub("", text).replace(_TATWEEL, "")
     text = _DOT_LEADER.sub("... ", text)
     if not strict:
+        text = _MARKUP.sub(" ", text)
         text = text.translate(_RAG_MAP)
         text = _DIACRITICS.sub("", text)
         text = _ALEF_VARIANTS.sub("ا", text)
