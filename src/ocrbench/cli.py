@@ -57,7 +57,7 @@ def _load(out: Path, data: Path | None = None) -> dict[str, dict[str, dict]]:
         r = json.loads(f.read_text(encoding="utf-8"))
         s = truth.get(r["id"])
         if s:
-            r.update(lang=s.lang, doc_type=s.doc_type,
+            r.update(lang=s.lang, doc_type=s.doc_type, gt_source=s.gt_source,
                      **score(s.truth, f.with_suffix(".txt").read_text(encoding="utf-8")))
         res[r["engine"]][r["id"]] = r
     return res
@@ -99,6 +99,14 @@ def cmd_report(args) -> None:
                   "|---|" + "---|" * len(groups)]
         for eng, recs in sorted(res.items()):
             cells = [_mean(r["cer_rag"] for r in recs.values() if (r["lang"], r["doc_type"]) == g) for g in groups]
+            lines.append(f"| {eng} | " + " | ".join(f"{c:.3f}" for c in cells) + " |")
+
+    srcs = sorted({r.get("gt_source", "?") for recs in res.values() for r in recs.values()})
+    if len(srcs) > 1:
+        lines += ["", "## CER (RAG) by how the ground truth was made", "",
+                  "| Engine | " + " | ".join(srcs) + " |", "|---|" + "---|" * len(srcs)]
+        for eng, recs in sorted(res.items()):
+            cells = [_mean(r["cer_rag"] for r in recs.values() if r.get("gt_source", "?") == g) for g in srcs]
             lines.append(f"| {eng} | " + " | ".join(f"{c:.3f}" for c in cells) + " |")
 
     fb = args.fallback

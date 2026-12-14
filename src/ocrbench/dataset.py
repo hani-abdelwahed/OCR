@@ -22,6 +22,7 @@ class Sample:
     truth: str
     lang: str = "?"
     doc_type: str = "?"
+    gt_source: str = "?"  # how the ground truth was made, e.g. visual or text_layer+visual
 
     @property
     def id(self) -> str:
@@ -43,7 +44,8 @@ def load_samples(folder: Path) -> list[Sample]:
             missing.append(p.name)
             continue
         m = meta.get(p.name, {})
-        samples.append(Sample(p, gt.read_text(encoding="utf-8"), m.get("lang", "?"), m.get("doc_type", "?")))
+        samples.append(Sample(p, gt.read_text(encoding="utf-8"), m.get("lang", "?"), m.get("doc_type", "?"),
+                              m.get("gt_source") or "?"))
     if missing:
         print(f"Skipping {len(missing)} file(s) with no .txt ground truth: {', '.join(missing[:5])}...")
     return samples

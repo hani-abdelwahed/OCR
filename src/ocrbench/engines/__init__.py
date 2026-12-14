@@ -9,7 +9,7 @@ def make_engine(spec: str) -> Engine:
     name, _, arg = spec.partition(":")
     if name == "paddle":
         from .paddle import PaddleEngine
-        return PaddleEngine("arabic")
+        return PaddleEngine("ar")  # PaddleOCR 3.x language code (was "arabic")
     if name == "paddle-en":
         from .paddle import PaddleEngine
         return PaddleEngine("en")

@@ -18,6 +18,8 @@ _DOT_LEADER = re.compile(r"(?:\.\s*){3,}|…+")
 # RAG view: Markdown/HTML some LLMs emit despite "plain text" (rules, bold, <u>, <br>, table pipes);
 # a post-processing step strips these, so they should not count as OCR errors there
 _MARKUP = re.compile(r"[-=_*]{4,}|\*\*|</?u>|<br\s*/?>|\|(?:\s*:?-{3,}:?\s*\|)+|\|")
+# RAG view: punctuation is its own token, so spacing around it does not change WER
+_PUNCT = re.compile(r"([,.;:!?()\[\]\"/%-])")
 # RAG view: Arabic-Indic / Persian digits -> ASCII, Persian letter forms -> Arabic,
 # Arabic punctuation and dash variants -> ASCII
 _RAG_MAP = str.maketrans({
@@ -45,6 +47,7 @@ def normalize(text: str, *, strict: bool = True) -> str:
         text = _ALEF_VARIANTS.sub("ا", text)
         text = text.replace("ى", "ي").replace("ة", "ه")
         text = text.lower()
+        text = _PUNCT.sub(r" \1 ", text)  # "word," and "word ," are the same words for search
     return _WS.sub(" ", text).strip()
 
 
