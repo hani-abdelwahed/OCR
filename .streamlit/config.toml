@@ -1,0 +1,5 @@
+[server]
+address = "localhost"   # only this PC can open the app
+
+[browser]
+gatherUsageStats = false

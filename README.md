@@ -74,3 +74,11 @@ streamlit run app/streamlit_app.py      # opens http://localhost:8501
 Upload a PDF or image, pick an engine in the sidebar (Nuqta 0.8B by default), press **Start OCR**,
 then copy the text with the copy icon or press **Save as .txt**. For Gemini, set `GEMINI_API_KEY`
 or paste the key in the sidebar.
+
+Only this PC can open the app (`.streamlit/config.toml`). Once the model is downloaded, loading it takes
+about 15 s instead of 3 minutes if Hugging Face is kept offline (no downloads, and no online publisher
+check of the cached kernels, so do the first run online):
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"; .\.venv\Scripts\streamlit run app\streamlit_app.py
+```
