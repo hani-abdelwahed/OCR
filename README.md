@@ -63,3 +63,14 @@ For a 50-series GPU use the cu129 Paddle wheels:
   what matters for search in the knowledge base.
 - **Confidence**: for local VLMs (Nuqta), the geometric mean of token probabilities; for PaddleOCR,
   the mean line score. The lowest page of a file is used.
+
+## Web app (Streamlit)
+
+```bash
+pip install -e ".[app,nuqta,gemini]"
+streamlit run app/streamlit_app.py      # opens http://localhost:8501
+```
+
+Upload a PDF or image, pick an engine in the sidebar (Nuqta 0.8B by default), press **Start OCR**,
+then copy the text with the copy icon or press **Save as .txt**. For Gemini, set `GEMINI_API_KEY`
+or paste the key in the sidebar.

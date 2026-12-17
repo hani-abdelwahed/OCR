@@ -14,6 +14,7 @@ paddle = ["paddleocr>=3.0"]          # also install paddlepaddle-gpu for your CU
 nuqta = ["torch>=2.4", "transformers>=4.57", "accelerate>=1.0"]
 gemini = ["google-genai>=1.0"]
 tesseract = ["pytesseract>=0.3.13"]  # needs the tesseract binary with ara+eng data
+app = ["streamlit>=1.40"]
 dev = ["pytest>=8"]
 
 [project.scripts]
